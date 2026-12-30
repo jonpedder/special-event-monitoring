@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Special Event Operations Settings</title>
+  <link rel="stylesheet" href="./guided-tour.css?v=1" />
   <script src="./src/teams-gate.js?v=20261230-1" data-app-name="Special Event Operations" data-app-slug="special-event-monitoring" data-pages="index.html, settings.html"></script>
   <script>window.TeamsGate.signedIn();</script>
   <style>
@@ -22,6 +23,7 @@
   <nav class="tabs" role="tablist" aria-label="Settings sections">
     <button id="configurationTab" class="tab" role="tab" aria-selected="true" aria-controls="configurationPanel">Configuration</button>
     <button id="helpTab" class="tab" role="tab" aria-selected="false" aria-controls="helpPanel">Help &amp; How-to</button>
+    <button id="startVideoTour" class="tab" type="button" aria-label="Start the video-aligned guided tour">Guided tour</button>
     <a id="demoVideoTab" class="tab external-tab" href="https://esriis-my.sharepoint.com/:v:/g/personal/jon7912_esri_com/IQAmVhWGGAXSSLIyYxVgGP8wAcdc-3Ax7R7-R_plRpiKVEQ?e=psbM1B" target="_blank" rel="noopener" aria-label="Demo Video - Esri Access; opens in a new browser tab">Demo Video - Esri Access ↗</a>
   </nav>
   <main>
@@ -60,6 +62,7 @@
   <footer class="footer">Authenticated operational display for special-event asset auditing. Powered by ArcGIS Workflow Manager.</footer>
   <script type="module">
     import { loadSettings, saveSettings, resetSettings, validateSettings } from "./settings.mjs";
+    import { startVideoTour, resumeVideoTour } from "./guided-tour.mjs";
     const $ = (id) => document.getElementById(id);
     let current = loadSettings();
     const fields = ["defaultWindowHours", "refreshIntervalMinutes", "playbackSpeed", "basemap", "showMovementEndpoints"];
@@ -74,11 +77,11 @@
     $("exportButton").onclick=()=>{const blob=new Blob([JSON.stringify(collect(),null,2)],{type:"application/json"}),link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="special-event-monitoring-settings.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),500)};
     $("importButton").onclick=()=>$("templateFile").click();
     $("templateFile").onchange=async(event)=>{try{current=validateSettings(JSON.parse(await event.target.files[0].text()));render();show("Template loaded for review. Select Save settings to commit it.","ok")}catch(error){show(`Template could not be loaded: ${error.message}`,"error")}finally{event.target.value=""}};
-    $("configurationTab").onclick=()=>selectTab(false); $("helpTab").onclick=()=>selectTab(true);
+    $("configurationTab").onclick=()=>selectTab(false); $("helpTab").onclick=()=>selectTab(true); $("startVideoTour").onclick=()=>startVideoTour(0);
     const tabs=[$("configurationTab"),$("helpTab")]; tabs.forEach((tab,index)=>tab.onkeydown=event=>{let next=null;if(event.key==="ArrowRight")next=(index+1)%tabs.length;if(event.key==="ArrowLeft")next=(index-1+tabs.length)%tabs.length;if(event.key==="Home")next=0;if(event.key==="End")next=tabs.length-1;if(next!=null){event.preventDefault();selectTab(next===1);tabs[next].focus()}});
     document.querySelectorAll(".help-nav a").forEach(link=>link.onclick=()=>selectTab(true,false));
     const isHelpHash=hash=>Boolean(hash&&hash!=="#configuration"&&hash!=="#demo-video-guide"); window.addEventListener("hashchange",()=>selectTab(isHelpHash(location.hash),false));
-    render(); selectTab(isHelpHash(location.hash),false); if(location.hash==="#demo-video-guide")scrollTo({top:0}); updateClocks(); setInterval(updateClocks,1000); loadMapConfiguration();
+    render(); selectTab(isHelpHash(location.hash),false); if(location.hash==="#demo-video-guide")scrollTo({top:0}); updateClocks(); setInterval(updateClocks,1000); loadMapConfiguration(); resumeVideoTour();
   </script>
 </body>
 </html>

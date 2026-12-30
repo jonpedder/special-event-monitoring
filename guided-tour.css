@@ -1,0 +1,43 @@
+.tour-card {
+  position: fixed;
+  z-index: 10000;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100vh - 2rem));
+  overflow: auto;
+  border: 1px solid var(--gold, #f2a900);
+  border-top-width: 4px;
+  border-radius: 3px;
+  padding: 1rem;
+  background: var(--panel, #0c2231);
+  box-shadow: 0 18px 55px rgb(0 0 0 / 55%);
+  color: var(--text, #f4f7f9);
+  font: 14px/1.45 Arial, "Helvetica Neue", sans-serif;
+}
+.tour-topline { display: flex; justify-content: space-between; gap: .75rem; color: var(--muted, #afc3cf); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.tour-chapter { margin: .75rem 0 .1rem; color: var(--gold, #f2a900); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.tour-card h2 { margin: .1rem 0 .45rem; color: var(--text, #f4f7f9); font-size: 1.15rem; }
+.tour-card > p:not(.tour-chapter) { margin: .35rem 0 .85rem; color: var(--muted, #afc3cf); }
+.tour-missing { border-left: 3px solid var(--medium, #f2c94c); padding: .5rem .65rem; background: rgb(242 201 76 / 10%); color: var(--text, #f4f7f9) !important; }
+.tour-narration { display: grid; gap: .55rem; margin-top: .8rem; padding: .75rem; border: 1px solid var(--border, #28495b); background: rgb(7 24 36 / 70%); }
+.tour-narration label { color: var(--text, #f4f7f9); font-weight: 700; }
+.tour-voice-label { display: grid; gap: .3rem; }
+.tour-narration select { width: 100%; min-height: 2.1rem; border: 1px solid var(--border, #28495b); padding: .35rem; background: var(--panel2, #123247); color: var(--text, #f4f7f9); }
+.tour-speech-actions, .tour-actions { display: flex; gap: .45rem; align-items: center; }
+.tour-speech-actions { flex-wrap: wrap; }
+.tour-actions { margin-top: .85rem; }
+.tour-actions span { flex: 1; }
+.tour-card button { min-height: 2.15rem; border: 1px solid var(--gold, #f2a900); border-radius: 2px; padding: .4rem .7rem; background: transparent; color: var(--gold, #f2a900); font: inherit; font-weight: 800; cursor: pointer; }
+.tour-card button:hover:not(:disabled), .tour-card #tourNext { background: var(--gold, #f2a900); color: #071824; }
+.tour-card button:disabled { opacity: .45; cursor: not-allowed; }
+.tour-card button:focus-visible, .tour-card select:focus-visible, .tour-card input:focus-visible { outline: 3px solid var(--focus, #8bd3ff); outline-offset: 2px; }
+#tourSpeechStatus { min-height: 1.1rem; margin: 0; color: var(--muted, #afc3cf); font-size: .72rem; }
+.tour-target { position: relative; z-index: 9999 !important; outline: 4px solid var(--gold, #f2a900) !important; outline-offset: 4px !important; box-shadow: 0 0 0 8px rgb(242 169 0 / 18%) !important; }
+@media (max-width: 650px) {
+  .tour-card { right: .5rem; bottom: .5rem; width: calc(100vw - 1rem); max-height: min(32rem, calc(100vh - 1rem)); }
+  .tour-topline { align-items: flex-start; flex-direction: column; gap: .15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-card, .tour-target { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

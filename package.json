@@ -1,0 +1,10 @@
+{
+  "name": "special-event-monitoring-static-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/verify.mjs",
+    "verify": "node scripts/verify.mjs"
+  }
+}

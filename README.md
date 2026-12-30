@@ -36,6 +36,8 @@ The page itself and source repository are public. Operational ArcGIS layers rema
 | `dashboard.spec.json` | Preserved offline Dashboard specification. |
 | `index.html`, `app.js`, `styles.css`, `config.json` | ArcGIS Maps SDK for JavaScript 5.1 + Calcite authenticated AAR/playback application. |
 | `settings.html`, `settings.mjs` | Browser-local operational defaults plus the tabbed Help & How-to operator guide. |
+| `guided-tour.mjs`, `guided-tour.css` | Safe 20-step video-aligned tour with opt-in browser Web Speech narration. |
+| `docs/SPECIAL-EVENTS-VIDEO-TOUR.md` | SharePoint video review record, timestamp mapping, narration behavior, and safety contract. |
 
 ## Audit model
 
@@ -78,6 +80,8 @@ The `QA-AUDIT-20261114` test set contains 50 current source features near Sacram
 `config.json` is set to the target portal, source item/layer, audit layer URL, browser OAuth client ID, and a five-minute refresh interval. GitHub Pages serves the folder over HTTPS. The OAuth app permits the exact Pages URL as its redirect URI; never embed a token or client secret.
 
 The public shell now uses an explicit ArcGIS sign-in gate, loads and displays the authenticated user's full name and username, provides sign-out, UTC and Pacific clocks, Workflow Manager attribution, and a header link to `settings.html`. The authenticated header also links to the deployed **Event Operations Planner** (`1480f39873f844099a163e1d64a0b816`) in a new tab so authorized event coordinators can edit the solution's special-event features without leaving the monitoring workspace. A separate **Demo Video - Esri Access ↗** external tab on `settings.html#demo-video-guide` opens the Esri SharePoint demonstration recording for authorized Esri users; the monitoring header does not carry the video link. The settings page follows the CA Security Ops configuration/help format. It stores browser-local defaults for the audit window, refresh cadence, playback speed, basemap, and movement arrows; it also provides a task-focused Help & How-to guide. These preferences change presentation only and never alter portal content or Workflow Manager data.
+
+Settings now also launches a 20-step guided tour aligned to the 4:32 `Special Events Audit.mp4` recording. The tour crosses between Settings and the Operations Map with bounded target waits, never invokes operational actions, and offers optional browser Web Speech narration that is off by default. See [`docs/SPECIAL-EVENTS-VIDEO-TOUR.md`](docs/SPECIAL-EVENTS-VIDEO-TOUR.md).
 
 Playback keeps the operator's current map viewpoint instead of zooming to each triggered update. With no list selection it reconstructs every filtered asset. Selecting an asset resets the time slider and scopes the same player to that asset's ordered updates, position, and growing movement trail; clearing the selection restores all-asset playback.
 
