@@ -1,5 +1,7 @@
 # Special Event Operations — Pedder local source package
 
+> **Microsoft Teams:** the Operations Map and Settings pages can run as a Teams tab with a single ArcGIS sign-in. See [TEAMS_DEPLOYMENT.md](TEAMS_DEPLOYMENT.md).
+
 This folder contains the deployed Special Events Audit solution source and its reproducible provisioning specifications. Portal IDs and remaining manual deployment steps are recorded in `deployment.json`.
 
 ## Actual ArcGIS resources

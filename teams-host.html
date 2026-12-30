@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Special Event Operations</title>
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #071824; color: #f4f7f9; }
+    #gate { min-height: 100%; display: grid; place-items: center; }
+    #gate[hidden], iframe[hidden] { display: none; }
+    .card { max-width: 32rem; margin: 1rem; padding: 2rem; background: #0c2231; border-top: 4px solid #f2a900; text-align: center; }
+    h1 { color: #f2a900; }
+    button { padding: .7rem 1rem; background: #f2a900; color: #071824; border: 0; font-weight: bold; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    #error { color: #ffb2b2; }
+    #gate[data-state="restoring"] .signin, #gate:not([data-state="restoring"]) .restoring { display: none; }
+    .spinner { width: 2.25rem; height: 2.25rem; margin: 0 auto 1rem; border: 3px solid rgba(242, 169, 0, .25); border-top-color: #f2a900; border-radius: 50%; animation: spin .9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
+  </style>
+</head>
+<body>
+  <section id="gate" data-state="restoring" aria-live="polite">
+    <div class="card">
+      <div class="restoring" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1>Special Event Ops</h1>
+        <p>Restoring your ArcGIS session…</p>
+      </div>
+      <div class="signin">
+        <h1>Special Event Ops</h1>
+        <p>Sign in with your ArcGIS account to open the application.</p>
+        <button id="signIn" disabled>Sign in with ArcGIS</button>
+      </div>
+      <p id="error" role="alert"></p>
+    </div>
+  </section>
+  <iframe id="app" title="Special Event Operations" hidden></iframe>
+  <script type="module">
+    import { startTeamsHost, startupMark } from './src/teams-host.js?v=20261230-1';
+    startupMark('host script ready');
+    try {
+      const [identityManager] = await $arcgis.import(['@arcgis/core/identity/IdentityManager.js']);
+      startupMark('ArcGIS IdentityManager loaded');
+      startTeamsHost(identityManager);
+    } catch {
+      document.getElementById('gate').dataset.state = 'signed-out';
+      document.getElementById('error').textContent = 'Unable to load ArcGIS sign-in. Reload the page or contact the app owner.';
+    }
+  </script>
+</body>
+</html>

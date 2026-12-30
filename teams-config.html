@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configure Special Event Operations</title>
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #071824; color: #f4f7f9; padding: 24px; }
+    h1 { color: #f2a900; }
+  </style>
+</head>
+<body>
+  <h1>Special Event Operations</h1>
+  <p>This tab opens Special Event Operations. It signs in once with ArcGIS and keeps the session for up to 12 hours.</p>
+  <p id="status" role="status">Connecting to Teams…</p>
+  <script>
+    (async () => {
+      const status = document.getElementById("status");
+      try {
+        await microsoftTeams.app.initialize();
+        microsoftTeams.pages.config.registerOnSaveHandler(async event => {
+          try {
+            await microsoftTeams.pages.config.setConfig({
+              entityId: "special-event-monitoring",
+              suggestedDisplayName: "Special Event Ops",
+              contentUrl: "https://jonpedder.github.io/special-event-monitoring/teams-host.html",
+              websiteUrl: "https://jonpedder.github.io/special-event-monitoring/index.html"
+            });
+            event.notifySuccess();
+          } catch {
+            status.textContent = "Could not save this tab configuration.";
+            event.notifyFailure("Could not configure Special Event Ops.");
+          }
+        });
+        await microsoftTeams.pages.config.setValidityState(true);
+        status.textContent = "Select Save to add the tab.";
+      } catch {
+        status.textContent = "Could not initialize Teams. Open this page from Teams to configure the tab.";
+      }
+    })();
+  </script>
+</body>
+</html>

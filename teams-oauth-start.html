@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>ArcGIS Teams Authentication</title>
+  <script src="https://res.cdn.office.net/teams-js/2.19.0/js/MicrosoftTeams.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #071824; color: #f4f7f9; padding: 30px; line-height: 1.6; }
+    h2 { color: #f2a900; }
+    #status { padding: 15px; background: #123247; border: 1px solid #28495b; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h2>ArcGIS Authentication</h2>
+  <p id="status" role="status">Preparing secure ArcGIS sign-in...</p>
+  <script type="module">
+    import { getTeamsAuthorizeUrl, prepareTeamsOAuthPopup } from "./src/teams-oauth.js?v=20261223-2";
+
+    try {
+      const handoff = window.location.hash;
+      window.history.replaceState(null, "", window.location.pathname);
+      const state = prepareTeamsOAuthPopup(window.sessionStorage, handoff);
+      const url = getTeamsAuthorizeUrl(window.sessionStorage, state);
+      document.getElementById("status").textContent = "Redirecting to ArcGIS for secure authorization...";
+      window.location.replace(url);
+    } catch {
+      document.getElementById("status").textContent = "Unable to start ArcGIS authentication.";
+      try {
+        await microsoftTeams.app.initialize();
+        await microsoftTeams.authentication.notifyFailure("ARCGIS_OAUTH_START_FAILED");
+      } catch {
+        document.getElementById("status").textContent = "Authentication failed and could not notify Teams.";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -310,8 +310,16 @@ async function loadAuthenticatedUser(Portal) {
 
 async function requireCredential(IdentityManager, sharingUrl) {
   try {
-    return await IdentityManager.checkSignInStatus(sharingUrl);
+    const credential = await IdentityManager.checkSignInStatus(sharingUrl);
+    window.TeamsGate?.signedIn();
+    return credential;
   } catch {
+    // In Teams the host owns sign-in, so asking for the credential again retrieves it from the host.
+    if (window.TeamsGate?.hosted) {
+      return new Promise((resolve) => {
+        window.TeamsGate.signedOut("", async () => resolve(await IdentityManager.getCredential(sharingUrl)));
+      });
+    }
     ui.authScreen.hidden = false;
     ui.appShell.hidden = true;
     return new Promise((resolve) => {
@@ -342,7 +350,7 @@ async function initialize() {
     if (!response.ok) throw new Error(`config.json failed: HTTP ${response.status}`);
     return response.json();
   });
-  const [esriConfig, OAuthInfo, IdentityManager, Portal, WebMap, MapView, FeatureLayer, GraphicsLayer, Graphic, Zoom, Home, LayerList, BasemapGallery, Bookmarks, Expand, Bookmark] = await Promise.all([
+  const [esriConfig, OAuthInfo, IdentityManager, Portal, WebMap, MapView, FeatureLayer, GraphicsLayer, Graphic, Bookmark] = await Promise.all([
     $arcgis.import("@arcgis/core/config.js"),
     $arcgis.import("@arcgis/core/identity/OAuthInfo.js"),
     $arcgis.import("@arcgis/core/identity/IdentityManager.js"),
@@ -352,12 +360,6 @@ async function initialize() {
     $arcgis.import("@arcgis/core/layers/FeatureLayer.js"),
     $arcgis.import("@arcgis/core/layers/GraphicsLayer.js"),
     $arcgis.import("@arcgis/core/Graphic.js"),
-    $arcgis.import("@arcgis/core/widgets/Zoom.js"),
-    $arcgis.import("@arcgis/core/widgets/Home.js"),
-    $arcgis.import("@arcgis/core/widgets/LayerList.js"),
-    $arcgis.import("@arcgis/core/widgets/BasemapGallery.js"),
-    $arcgis.import("@arcgis/core/widgets/Bookmarks.js"),
-    $arcgis.import("@arcgis/core/widgets/Expand.js"),
     $arcgis.import("@arcgis/core/webmap/Bookmark.js")
   ]);
   esriConfig.portalUrl = state.config.portalUrl;
@@ -368,7 +370,8 @@ async function initialize() {
       appId: state.config.oauthAppId,
       portalUrl: state.config.portalUrl,
       popup,
-      popupCallbackUrl: state.config.oauthPopupCallbackUrl
+      popupCallbackUrl: state.config.oauthPopupCallbackUrl,
+      authNamespace: "special-event-monitoring"
     })]);
     const sharingUrl = `${state.config.portalUrl}/sharing`;
     state.credential = await requireCredential(IdentityManager, sharingUrl);
@@ -433,17 +436,22 @@ async function initialize() {
   }
 
   state.view.ui.remove("zoom");
-  state.widgets.zoom = new Zoom({ view: state.view });
-  state.widgets.home = new Home({ view: state.view, viewpoint: state.view.viewpoint.clone() });
-  state.widgets.layerList = new LayerList({ view: state.view });
-  state.widgets.basemapGallery = new BasemapGallery({ view: state.view });
-  state.widgets.bookmarks = new Bookmarks({
-    view: state.view,
-    visibleElements: { addBookmarkButton: true, editBookmarkButton: true, time: false }
-  });
-  state.widgets.layersExpand = new Expand({ view: state.view, content: state.widgets.layerList, expandIcon: "layers", expandTooltip: "Layers", group: "map-tools" });
-  state.widgets.basemapExpand = new Expand({ view: state.view, content: state.widgets.basemapGallery, expandIcon: "basemap", expandTooltip: "Basemaps", group: "map-tools" });
-  state.widgets.bookmarksExpand = new Expand({ view: state.view, content: state.widgets.bookmarks, expandIcon: "bookmark", expandTooltip: "Bookmarks", group: "map-tools" });
+  // Map components replace the deprecated Zoom, Home, LayerList, BasemapGallery, Bookmarks and Expand widgets.
+  const component = (tag, props = {}) => Object.assign(document.createElement(tag), { view: state.view, autoDestroyDisabled: true }, props);
+  const expand = (content, props) => {
+    const element = component("arcgis-expand", { group: "map-tools", ...props });
+    element.append(content);
+    return element;
+  };
+  state.widgets.zoom = component("arcgis-zoom");
+  state.widgets.home = component("arcgis-home", { viewpoint: state.view.viewpoint.clone() });
+  state.widgets.layerList = component("arcgis-layer-list");
+  state.widgets.basemapGallery = component("arcgis-basemap-gallery");
+  state.widgets.basemapGallery.style.cssText = "display:block;width:300px;max-width:calc(100vw - 80px);max-height:min(60vh, 560px);overflow:auto";
+  state.widgets.bookmarks = component("arcgis-bookmarks", { showAddBookmarkButton: true, showEditBookmarkButton: true, hideTime: true });
+  state.widgets.layersExpand = expand(state.widgets.layerList, { expandIcon: "layers", expandTooltip: "Layers" });
+  state.widgets.basemapExpand = expand(state.widgets.basemapGallery, { expandIcon: "basemap", expandTooltip: "Basemaps" });
+  state.widgets.bookmarksExpand = expand(state.widgets.bookmarks, { expandIcon: "bookmark", expandTooltip: "Bookmarks" });
   state.view.ui.add(state.widgets.zoom, { position: "top-left", index: 0 });
   state.view.ui.add(state.widgets.home, { position: "top-left", index: 1 });
   state.view.ui.add(state.widgets.layersExpand, { position: "top-right", index: 0 });
@@ -720,8 +728,14 @@ function startAutoRefresh() {
 }
 
 function bindHeaderEvents() {
-  ui.settingsAction.addEventListener("click", () => { window.location.href = "./settings.html"; });
+  ui.settingsAction.addEventListener("click", () => {
+    window.location.href = window.TeamsGate ? window.TeamsGate.withAuthParams("./settings.html") : "./settings.html";
+  });
   ui.signOutAction.addEventListener("click", () => {
+    if (window.TeamsGate?.hosted) {
+      window.TeamsGate.requestSignOut();
+      return;
+    }
     state.IdentityManager?.destroyCredentials();
     window.location.reload();
   });
