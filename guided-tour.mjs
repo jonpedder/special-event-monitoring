@@ -7,7 +7,7 @@ const MARK = /\bmark\b/i;
 export const VIDEO_DURATION = "04:32";
 
 export const TOUR_STEPS = Object.freeze([
-  { page: "settings.html", chapter: "Orientation", video: "00:00", target: ["#startVideoTour", "#demoVideoTab", ".tabs"], title: "Follow the recorded audit story", text: "This guided tour follows the Special Events Audit recording while using the current production interface. It only reveals and explains controls; it never creates or changes audit data.", narration: "Welcome. We’ll follow the recorded Special Events Audit story in the current app. The tour is view-only and won’t create or change audit data." },
+  { page: "settings.html", chapter: "Orientation", video: "00:00", target: ["#helpStartVideoTour", "#startVideoTour", "#demoVideoTab", ".tabs"], title: "Follow the recorded audit story", text: "This guided tour follows the Special Events Audit recording while using the current production interface. It only reveals and explains controls; it never creates or changes audit data.", narration: "Welcome. We’ll follow the recorded Special Events Audit story in the current app. The tour is view-only and won’t create or change audit data." },
   { page: "index.html", chapter: "Operations view", video: "00:35", target: [".header-brand-group", ".app-header"], title: "Open the authenticated operations view", text: "The recording enters the event-monitoring map. In the current app, verify the signed-in identity and operational context before reviewing activity.", narration: "The recording now enters the monitoring map. First, verify the signed-in identity and make sure you’re in the expected operational context." },
   { page: "index.html", chapter: "Filter", video: "00:43", target: "#eventSelect", title: "Choose an event", text: "Select an existing event, or keep All events for the complete authorized view. The tour does not change this selection.", narration: "Choose an existing event when you need a focused review, or keep All events for the complete authorized view. The tour leaves your selection unchanged." },
   { page: "index.html", chapter: "Filter", video: "00:54", target: ["#dateFilterToggle", "#dateFilterFields"], title: "Set the audit period", text: "Date filtering limits the history to the From and To values. Turning it off uses all available dates; this current option was added after the recording.", narration: "Set the audit period with the date filter. Turning it off uses all available dates, a capability added after the video was recorded." },
@@ -26,12 +26,41 @@ export const TOUR_STEPS = Object.freeze([
   { page: "index.html", chapter: "Review", video: "03:58", target: ["#assetSummary", "#timeline"], title: "Read the selected-asset summary", text: "The summary confirms playback scope, source key, and workflow delivery. The timeline remains the visible, ordered evidence for that asset.", narration: "The summary confirms playback scope, source key, and workflow delivery. The timeline provides the visible, ordered evidence for that asset." },
   { page: "index.html", chapter: "Review", video: "04:07", target: "#exportButton", title: "Export remains a manual decision", text: "Export filtered audit CSV downloads the currently loaded rows. Verify the filter, generation time, and signed-in user first; the tour never generates or downloads a report.", narration: "Export is always a manual decision. Verify the filter, generation time, and signed-in user first. The tour won’t generate or download anything." },
   { page: "index.html", chapter: "Current safeguards", video: "04:14", target: ["#settingsAction", ".header-session-nav"], title: "Use Settings and Help for current guidance", text: "Settings stores presentation defaults only, and Help documents current behavior. No browser preference changes portal content or Workflow Manager data.", narration: "Settings stores presentation defaults only, and Help documents current behavior. Browser preferences never change portal content or Workflow Manager data." },
-  { page: "settings.html", chapter: "Current safeguards", video: "04:18", target: ["#configurationPanel", "#helpPanel", "main"], title: "Keep the recorded workflow in context", text: "The recording ends with supporting information. This current page preserves later capabilities—identity checks, date-filter choices, single-asset playback, map components, refresh guidance, and safe browser-local defaults.", narration: "The recording ends with supporting information. This page keeps the newer identity, filtering, playback, map, refresh, and browser-local guidance in one safe place." }
+  { page: "settings.html", chapter: "Current safeguards", video: "04:18", target: ["#helpStartVideoTour", "#helpPanel", "#configurationPanel", "main"], title: "Keep the recorded workflow in context", text: "The recording ends with supporting information. This current page preserves later capabilities—identity checks, date-filter choices, single-asset playback, map components, refresh guidance, and safe browser-local defaults.", narration: "The recording ends with supporting information. This page keeps the newer identity, filtering, playback, map, refresh, and browser-local guidance in one safe place." }
 ]);
 
 export function pageName(pathname = globalThis.location?.pathname || "") {
   const name = pathname.split("/").pop();
   return name || "index.html";
+}
+
+export function readTourState(storage = globalThis.sessionStorage) {
+  try {
+    const value = JSON.parse(storage?.getItem(TOUR_KEY) || "null");
+    if (!value || !Number.isInteger(value.index)) return null;
+    return {
+      index: value.index,
+      launcherId: typeof value.launcherId === "string" ? value.launcherId : "",
+      launcherPage: typeof value.launcherPage === "string" ? value.launcherPage : ""
+    };
+  } catch {
+    storage?.removeItem(TOUR_KEY);
+    return null;
+  }
+}
+
+export function writeTourState(state, storage = globalThis.sessionStorage) {
+  const safe = {
+    index: Number.isInteger(state.index) ? state.index : 0,
+    launcherId: typeof state.launcherId === "string" ? state.launcherId : "",
+    launcherPage: typeof state.launcherPage === "string" ? state.launcherPage : ""
+  };
+  storage?.setItem(TOUR_KEY, JSON.stringify(safe));
+  return safe;
+}
+
+export function clearTourState(storage = globalThis.sessionStorage) {
+  storage?.removeItem(TOUR_KEY);
 }
 
 export function normalizeLocale(locale = "en-US") {
@@ -129,8 +158,11 @@ export function createTourController(options = {}) {
   let card = null;
   let target = null;
   let priorFocus = null;
+  let launcherId = options.launcherId || "";
+  let launcherPage = options.launcherPage || "";
   let prefs = loadNarrationPreferences(options.storage);
   let voices = [];
+  const tourStorage = options.sessionStorage ?? globalThis.sessionStorage;
   const escapeHandler = () => exit(false);
 
   const cancelSpeech = () => speech?.cancel?.();
@@ -165,7 +197,7 @@ export function createTourController(options = {}) {
     index = Math.max(0, Math.min(steps.length - 1, nextIndex));
     const step = steps[index];
     if (step.page !== pageName()) {
-      sessionStorage.setItem(TOUR_KEY, JSON.stringify({ index }));
+      writeTourState({ index, launcherId, launcherPage }, tourStorage);
       location.href = relativePage(step.page);
       return;
     }
@@ -185,7 +217,7 @@ export function createTourController(options = {}) {
       target.classList.add("tour-target");
       target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
-    sessionStorage.setItem(TOUR_KEY, JSON.stringify({ index }));
+    writeTourState({ index, launcherId, launcherPage }, tourStorage);
     if (announce && prefs.enabled) speak(step.narration);
     e.tourNext.focus();
   }
@@ -196,11 +228,18 @@ export function createTourController(options = {}) {
     target?.classList.remove("tour-target");
     card?.remove();
     card = null;
-    sessionStorage.removeItem(TOUR_KEY);
+    clearTourState(tourStorage);
     document.removeEventListener("special-events-tour-escape", escapeHandler);
     speech?.removeEventListener?.("voiceschanged", refreshVoices);
-    priorFocus?.focus?.();
     document.dispatchEvent(new CustomEvent("special-events-tour-exit", { detail: { completed } }));
+    if (launcherId && (!launcherPage || launcherPage === pageName())) {
+      document.dispatchEvent(new CustomEvent("special-events-tour-restore-launcher", { detail: { launcherId } }));
+      const launcher = document.getElementById(launcherId);
+      if (launcher && !launcher.closest("[hidden]")) launcher.focus();
+      else priorFocus?.focus?.();
+    } else {
+      priorFocus?.focus?.();
+    }
   }
 
   function bind() {
@@ -235,6 +274,8 @@ export function createTourController(options = {}) {
 
   function start() {
     priorFocus = document.activeElement;
+    if (!launcherId && priorFocus?.id) launcherId = priorFocus.id;
+    if (!launcherPage) launcherPage = pageName();
     card = createCard();
     bind();
     document.addEventListener("special-events-tour-escape", escapeHandler);
@@ -246,14 +287,13 @@ export function createTourController(options = {}) {
   return api;
 }
 
-export function startVideoTour(startIndex = 0) {
-  return createTourController({ startIndex }).start();
+export function startVideoTour(startIndex = 0, options = {}) {
+  return createTourController({ ...options, startIndex }).start();
 }
 
 export function resumeVideoTour() {
-  let state = null;
-  try { state = JSON.parse(sessionStorage.getItem(TOUR_KEY) || "null"); } catch { sessionStorage.removeItem(TOUR_KEY); }
-  if (state && Number.isInteger(state.index)) return startVideoTour(state.index);
+  const state = readTourState();
+  if (state) return startVideoTour(state.index, state);
   const params = new URLSearchParams(location.search);
   if (params.get("tour") === "1") return startVideoTour(0);
   return null;

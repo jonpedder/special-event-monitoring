@@ -7,6 +7,9 @@ import {
   TOUR_STEPS,
   VIDEO_DURATION,
   TOUR_STORAGE_KEYS,
+  readTourState,
+  writeTourState,
+  clearTourState,
   loadNarrationPreferences,
   saveNarrationPreferences,
   rankVoices,
@@ -29,7 +32,7 @@ function memoryStorage(initial = {}) {
 
 test("tour follows video order and stays within the requested size", () => {
   assert.equal(VIDEO_DURATION, "04:32");
-  assert.ok(TOUR_STEPS.length >= 15 && TOUR_STEPS.length <= 25);
+  assert.equal(TOUR_STEPS.length, 20);
   assert.deepEqual([...TOUR_STEPS].map((step) => seconds(step.video)), [...TOUR_STEPS].map((step) => seconds(step.video)).sort((a, b) => a - b));
   assert.equal(TOUR_STEPS.at(0).page, "settings.html");
   assert.equal(TOUR_STEPS.at(-1).page, "settings.html");
@@ -82,13 +85,33 @@ test("narration is opt-in and persists only approved non-sensitive fields", () =
   assert.deepEqual(loadNarrationPreferences(storage), saved);
 });
 
-test("launcher and static assets are included on the correct pages", async () => {
-  const [settings, index] = await Promise.all([read("settings.html"), read("index.html")]);
+test("cross-page state preserves the launcher and clears on exit or finish", () => {
+  const storage = memoryStorage();
+  const saved = writeTourState({ index: 8, launcherId: "helpStartVideoTour", launcherPage: "settings.html", ignored: "no" }, storage);
+  assert.deepEqual(saved, { index: 8, launcherId: "helpStartVideoTour", launcherPage: "settings.html" });
+  assert.deepEqual(readTourState(storage), saved);
+  clearTourState(storage);
+  assert.equal(readTourState(storage), null);
+});
+
+test("Help prominently exposes both safe launchers and the existing video link", async () => {
+  const [settings, index, css, source] = await Promise.all([read("settings.html"), read("index.html"), read("guided-tour.css"), read("guided-tour.mjs")]);
   assert.match(settings, /id="startVideoTour"/);
-  assert.match(settings, /startVideoTour\(0\)/);
-  assert.match(settings, /guided-tour\.css/);
-  assert.match(settings, /guided-tour\.mjs/);
-  assert.match(index, /guided-tour\.css/);
+  assert.match(settings, /id="helpStartVideoTour"/);
+  assert.match(settings, /Interactive guided tour/);
+  assert.match(settings, /Demo Video - Esri Access/);
+  assert.match(settings, /\$\("startVideoTour"\)\.onclick=\(\)=>startVideoTour\(0\)/);
+  assert.match(settings, /\$\("helpStartVideoTour"\)\.onclick=\(\)=>startVideoTour\(0\)/);
+  assert.match(settings, /special-events-tour-restore-launcher/);
+  assert.match(css, /\.guided-tour-banner/);
+  assert.match(css, /grid-template-columns: 1fr/);
+  assert.match(source, /launcherId/);
+  assert.deepEqual(TOUR_STEPS[0].target.slice(0, 2), ["#helpStartVideoTour", "#startVideoTour"]);
+  assert.equal(TOUR_STEPS.at(-1).target[0], "#helpStartVideoTour");
+  assert.match(settings, /guided-tour\.css\?v=2/);
+  assert.match(settings, /guided-tour\.mjs\?v=2/);
+  assert.match(index, /guided-tour\.css\?v=2/);
+  assert.match(index, /guided-tour\.mjs\?v=2/);
   assert.match(index, /resumeVideoTour\(\)/);
 });
 

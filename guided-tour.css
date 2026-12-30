@@ -34,9 +34,17 @@
 .tour-card button:focus-visible, .tour-card select:focus-visible, .tour-card input:focus-visible { outline: 3px solid var(--focus, #8bd3ff); outline-offset: 2px; }
 #tourSpeechStatus { min-height: 1.1rem; margin: 0; color: var(--muted, #afc3cf); font-size: .72rem; }
 .tour-target { position: relative; z-index: 9999 !important; outline: 4px solid var(--gold, #f2a900) !important; outline-offset: 4px !important; box-shadow: 0 0 0 8px rgb(242 169 0 / 18%) !important; }
+.guided-tour-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.25rem; border: 1px solid var(--gold, #f2a900); border-left-width: 5px; padding: 1.2rem; background: linear-gradient(110deg, var(--panel, #0c2231), var(--panel2, #123247)); box-shadow: 0 12px 30px rgb(0 0 0 / 24%); }
+.guided-tour-banner h2 { margin: .1rem 0 .45rem; color: var(--gold, #f2a900); font-size: 1.25rem; }
+.guided-tour-banner p { margin: .25rem 0; color: var(--text, #f4f7f9); line-height: 1.5; }
+.guided-tour-banner .guided-tour-banner-eyebrow { margin: 0; color: var(--focus, #8bd3ff); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.guided-tour-banner .guided-tour-banner-note { color: var(--muted, #afc3cf); font-size: .82rem; }
+.guided-tour-banner-action { min-width: 13rem; text-align: center; }
 @media (max-width: 650px) {
   .tour-card { right: .5rem; bottom: .5rem; width: calc(100vw - 1rem); max-height: min(32rem, calc(100vh - 1rem)); }
   .tour-topline { align-items: flex-start; flex-direction: column; gap: .15rem; }
+  .guided-tour-banner { grid-template-columns: 1fr; gap: .85rem; padding: 1rem; }
+  .guided-tour-banner-action { width: 100%; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tour-card, .tour-target { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
